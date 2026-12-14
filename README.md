@@ -1,8 +1,10 @@
+<p align="center"><img src="docs/banner.svg" alt="eSIM Inbox Tracker banner" width="100%"></p>
+
 # eSIM Inbox Tracker
 
 **Turn the eSIM QR codes piling up in a shared inbox into a searchable, auditable inventory - automatically.**
 
-<!-- Screenshot placeholder: add a screenshot of the eSIM Inventory page here, e.g. docs/screenshot-inventory.png -->
+<p align="center"><img src="docs/preview.svg" alt="eSIM inventory dashboard (illustration with demo data)" width="100%"></p>
 
 ## The problem
 
@@ -109,25 +111,21 @@ npm run build:client
 
 ### Gmail OAuth
 
-To connect a Gmail mailbox instead of using IMAP credentials:
-
-1. In Google Cloud Console, create a project, enable the **Gmail API**, and configure the OAuth
-   consent screen.
-2. Create an OAuth client ID of type **Web application** with the redirect URI
-   `http://localhost:4000/api/collector/oauth/gmail/callback` (or your server's URL).
-3. Put the client ID, secret and redirect URI in `server/.env` (`GOOGLE_CLIENT_ID`,
-   `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`) and restart the API.
-4. In the dashboard, open **Collector** and choose **Connect Gmail**.
-
-The app asks for read and modify access (to mark processed emails as read) on that mailbox only.
+Prefer Gmail over IMAP? Follow the step-by-step guide:
+**[Connect a Gmail mailbox (Google Cloud Console + Gmail API)](docs/google-cloud-setup.md)**.
+It covers creating the Cloud project, enabling the Gmail API, the consent screen and scopes, the
+OAuth client, `.env` settings and troubleshooting.
 
 ## Why I built it
 
-I'm a Product Owner. On a project that ran on hundreds of eSIMs, I watched the team spend hours a week
-copying QR codes from emails into a spreadsheet - and still lose track of which number was where.
-The emails already contained everything we needed; they just weren't structured. This tool started as
-a way to make the provider's inbox the source of truth, and grew into the inventory, barcode follow-up
-and audit trail the team actually needed. This repository is a cleaned-up, standalone version of it.
+I had a growing collection of Indonesian eSIMs, each one arriving as its own email with a QR code.
+Within weeks I couldn't tell which number was where: which QR was already installed, which phone
+held which number, which one needed a new barcode. The answers were all sitting in my inbox, just
+not in a form I could track.
+
+So, here we go: a tool that reads the inbox for me and turns those emails into an inventory I can
+search, assign and audit. It's built for eSIMs from Indonesian providers (MSISDN `+62`/`08`), and
+the sender rules are configurable for other providers.
 
 ## License
 

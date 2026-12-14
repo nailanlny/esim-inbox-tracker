@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f2a44"/><stop offset="1" stop-color="#1f4c6b"/></linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <text x="70" y="150" fill="#ffffff" font-size="56" font-weight="700">eSIM Inbox Tracker</text>
+  <text x="70" y="200" fill="#bcd6ea" font-size="24">Your eSIM emails, turned into a live inventory.</text>
+  <text x="70" y="250" fill="#8fb3cf" font-size="18">Collect QR codes from the inbox · track every number · know where each eSIM is</text>
+  <!-- envelope -->
+  <g transform="translate(780,95)">
+    <rect width="150" height="105" rx="12" fill="#ffffff"/>
+    <path d="M0 12 L75 65 L150 12" fill="none" stroke="#1f4c6b" stroke-width="6"/>
+    <rect x="95" y="55" width="45" height="45" rx="4" fill="#0f2a44"/>
+    <path d="M101 61h12v12h-12zM122 61h12v12h-12zM101 82h12v12h-12zM124 84h8v8h-8z" fill="#ffffff"/>
+  </g>
+  <path d="M945 150 h45" stroke="#f2b134" stroke-width="6" stroke-linecap="round"/>
+  <path d="M980 138 l14 12 l-14 12" fill="none" stroke="#f2b134" stroke-width="6" stroke-linecap="round"/>
+  <!-- sim card -->
+  <g transform="translate(1010,80)">
+    <path d="M0 0 h85 l30 30 v110 a10 10 0 0 1 -10 10 h-95 a10 10 0 0 1 -10 -10 v-130 a10 10 0 0 1 10 -10z" transform="translate(0,0)" fill="#f2b134"/>
+    <rect x="25" y="55" width="60" height="50" rx="6" fill="#0f2a44"/>
+    <path d="M25 72h60M25 88h60M55 55v50" stroke="#f2b134" stroke-width="3"/>
+    <text x="22" y="135" fill="#0f2a44" font-size="16" font-weight="700">eSIM</text>
+  </g>
+</svg>

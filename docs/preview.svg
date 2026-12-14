@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">
+  <rect width="1200" height="640" rx="18" fill="#f4f6f9"/>
+  <rect width="1200" height="56" rx="18" fill="#0f2a44"/><rect y="38" width="1200" height="18" fill="#0f2a44"/>
+  <text x="28" y="35" fill="#fff" font-size="18" font-weight="700">eSIM Inbox Tracker</text>
+  <g fill="#bcd6ea"><text x="300" y="35">Overview</text><text x="400" y="35" fill="#f2b134" font-weight="700">eSIM Inventory</text><text x="540" y="35">Collector</text><text x="640" y="35">Devices</text><text x="730" y="35">Logs</text></g>
+  <!-- stat cards -->
+  <g>
+    <rect x="28" y="80" width="268" height="92" rx="12" fill="#fff"/><text x="48" y="112" fill="#6b7a8c">Available</text><text x="48" y="152" fill="#1d8f5a" font-size="32" font-weight="700">128</text>
+    <rect x="316" y="80" width="268" height="92" rx="12" fill="#fff"/><text x="336" y="112" fill="#6b7a8c">Assigned</text><text x="336" y="152" fill="#1f4c6b" font-size="32" font-weight="700">342</text>
+    <rect x="604" y="80" width="268" height="92" rx="12" fill="#fff"/><text x="624" y="112" fill="#6b7a8c">Needs new barcode</text><text x="624" y="152" fill="#c07a00" font-size="32" font-weight="700">9</text>
+    <rect x="892" y="80" width="280" height="92" rx="12" fill="#fff"/><text x="912" y="112" fill="#6b7a8c">Emails collected today</text><text x="912" y="152" fill="#0f2a44" font-size="32" font-weight="700">24</text>
+  </g>
+  <!-- table -->
+  <rect x="28" y="196" width="1144" height="416" rx="12" fill="#fff"/>
+  <rect x="48" y="214" width="320" height="36" rx="8" fill="#f4f6f9"/><text x="62" y="238" fill="#9aa7b5">Search MSISDN or ICCID…</text>
+  <g fill="#6b7a8c" font-weight="600"><text x="48" y="290">ID</text><text x="170" y="290">MSISDN</text><text x="380" y="290">ICCID</text><text x="640" y="290">Barcode</text><text x="780" y="290">Device</text><text x="980" y="290">Status</text></g>
+  <path d="M48 304 H1152" stroke="#e3e8ee"/>
+  <g id="rows">
+    <g transform="translate(0,0)"><text x="48" y="340">ESIM-000101</text><text x="170" y="340">62800000001</text><text x="380" y="340">8900 0000 0000 0101</text><text x="640" y="340">Barcode 1</text><text x="780" y="340">Phone 07</text><rect x="980" y="322" width="92" height="26" rx="13" fill="#e2f0fb"/><text x="996" y="340" fill="#1f4c6b">Assigned</text></g>
+    <g transform="translate(0,56)"><text x="48" y="340">ESIM-000102</text><text x="170" y="340">62800000002</text><text x="380" y="340">8900 0000 0000 0102</text><text x="640" y="340">Barcode 1</text><text x="780" y="340">—</text><rect x="980" y="322" width="92" height="26" rx="13" fill="#e3f5ec"/><text x="993" y="340" fill="#1d8f5a">Available</text></g>
+    <g transform="translate(0,112)"><text x="48" y="340">ESIM-000103</text><text x="170" y="340">62800000003</text><text x="380" y="340">8900 0000 0000 0103</text><text x="640" y="340">Barcode 2</text><text x="780" y="340">Phone 12</text><rect x="980" y="322" width="92" height="26" rx="13" fill="#e2f0fb"/><text x="996" y="340" fill="#1f4c6b">Assigned</text></g>
+    <g transform="translate(0,168)"><text x="48" y="340">ESIM-000104</text><text x="170" y="340">62800000004</text><text x="380" y="340">8900 0000 0000 0104</text><text x="640" y="340" fill="#c07a00">Needs new</text><text x="780" y="340">—</text><rect x="980" y="322" width="110" height="26" rx="13" fill="#fdf1dc"/><text x="994" y="340" fill="#c07a00">Re-requested</text></g>
+    <g transform="translate(0,224)"><text x="48" y="340">ESIM-000105</text><text x="170" y="340">62800000005</text><text x="380" y="340">8900 0000 0000 0105</text><text x="640" y="340">Barcode 1</text><text x="780" y="340">—</text><rect x="980" y="322" width="80" height="26" rx="13" fill="#fbe4e4"/><text x="997" y="340" fill="#b23b3b">Invalid</text></g>
+  </g>
+  <text x="48" y="596" fill="#9aa7b5" font-size="13">Illustration with demo data</text>
+</svg>
