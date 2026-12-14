@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  @apply scroll-smooth;
+}
+
+body {
+  @apply bg-base-200 text-base-content;
+}
+
+/* Status badges must never wrap or shrink below their label, even when an
+   ancestor (e.g. a detail-panel <dd> using break-all for long IDs) forces
+   aggressive word-breaking - otherwise the label wraps to a second line
+   that overflows the pill's fixed height and overlaps neighboring content. */
+.badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* One type scale for the app's detail views and panels, so a label or a caption
+   looks the same on every page. /60 keeps small grey text readable (WCAG AA
+   on base-100); /40 is only for "-" placeholders. */
+@layer components {
+  /* Small uppercase label above a value: detail fields, stat tiles, filter groups */
+  .field-label {
+    @apply text-xs font-medium uppercase tracking-wide text-base-content/60;
+  }
+  /* Heading of a group of tiles (Overview) */
+  .group-title {
+    @apply text-sm font-semibold uppercase tracking-wide text-base-content/60;
+  }
+  /* Heading of a section inside a modal or panel: "Barcode history", "Device slots" */
+  .section-title {
+    @apply text-sm font-semibold;
+  }
+  /* Helper text under a control or section */
+  .caption {
+    @apply text-xs text-base-content/60;
+  }
+}
+
+/* Modal buttons wrap onto a second line instead of running off the left edge
+   when a dialog has three of them or a long label (DaisyUI's row doesn't wrap). */
+.modal-action {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.modal-action > :not([hidden]) ~ :not([hidden]) {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Loading placeholders hold still for people who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
