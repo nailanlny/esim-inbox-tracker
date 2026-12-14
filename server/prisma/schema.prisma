@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Role: "SUPER_ADMIN" | "ADMIN" | "OPERATIONS_ADMIN" | "USER"
+// Values are validated at the application layer (see src/constants.ts)
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("USER")
+  createdAt    DateTime @default(now())
+
+  statusChanges            EsimStatusHistory[]
+  physicalSimStatusChanges PhysicalSimStatusHistory[]
+  notifications            Notification[]
+  esimBarcodeRequests      EsimBarcodeRequest[]           @relation("EsimBarcodeRequester")
+}
+
+// eSIM status & state transitions (see server/src/constants.ts for the authoritative list
+// and manual transition rules)
+// status: RECEIVED | AVAILABLE | ASSIGNED | LOGIN_NOT_AVAILABLE | FAILED | INVALID | DUPLICATE | DEACTIVATED
+
+model Counter {
+  name  String @id
+  value Int    @default(0)
+}
+
+// Device menu: reference to the device an eSIM is assigned/installed to (replaces
+// the old free-text assignedDevice field). Slots are tracked separately since they're not
+// interchangeable: esimSlotCount is how many eSIM profiles the device can hold (varies by
+// device, no fixed hardware limit - -1 is the ESIM_SLOT_UNLIMITED sentinel, shown client-side
+// as "8/∞", see server/src/constants.ts), while physicalSimSlotCount is the number of physical
+// nano-SIM trays (hardware-limited, at most 2 on virtually every phone - same -1/"8/∞" sentinel
+// available via PHYSICAL_SIM_SLOT_UNLIMITED for the rare device that isn't) - used as the
+// assignment capacity for the SIM Inventory (physical) menu, the same way esimSlotCount is
+// used for eSIM assignment.
+model Device {
+  id                   String   @id @default(cuid())
+  label                String   @unique // e.g. "Device-01"
+  brand                String?
+  model                String?
+  serialNumber         String?  @unique
+  imei                 String? // 15-digit IMEI (the first one on a dual-SIM phone)
+  eid                  String? // 32-digit eUICC ID of the device's eSIM chip
+  esimSlotCount        Int      @default(1)
+  physicalSimSlotCount Int      @default(1)
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  esims            Esim[]
+  physicalSims     PhysicalSim[]
+
+  @@index([label])
+}
+
+// eSIM data fields
+model Esim {
+  id                  String          @id @default(cuid())
+  internalId          String          @unique // format ESIM-000001, sequential & immutable
+  msisdn              String?
+  iccid               String?         @unique
+  providerRef         String?         @unique // provider's own reference/registration number, used as a
+  // dedup key when ICCID isn't provided (some providers only include a registration number)
+  qrCodeData          String? // decoded QR payload text (e.g. GSMA "LPA:1$..."), when the email exposes it as text
+  qrImagePath         String? // the actual QR image the provider sent, as a data: URI - not a placeholder
+  activationCode      String?
+  smDpAddress         String? // SM-DP+ Address, for manual Android activation alongside activationCode
+  puk                 String? // PUK code some providers include for the physical/backup SIM
+  provider            String          @default("Provider X")
+  receivedAt          DateTime
+  device              Device?         @relation(fields: [deviceId], references: [id])
+  deviceId            String? // reference to the device this eSIM is assigned/installed to
+  mailboxAccount      MailboxAccount? @relation(fields: [mailboxAccountId], references: [id], onDelete: SetNull)
+  mailboxAccountId    String? // which dedicated mailbox collected this eSIM
+  status              String          @default("RECEIVED")
+  // Free-text working notes an admin keeps on the record itself, e.g. "tried twice,
+  // still Login Not Available". Distinct from EsimStatusHistory.note, which is tied to one
+  // transition and buried in history - this is the running context you want visible at a glance.
+  // Mirrors PhysicalSim.notes.
+  notes               String?
+  lastUpdated         DateTime        @updatedAt
+  sourceEmailRef      String          @unique // source email's Message-ID, for dedup & audit trail
+  // Set when the eSIM leaves its device (ASSIGNED/LOGIN_NOT_AVAILABLE -> anything else): a profile
+  // removed from a phone can't be re-installed from the same QR. Cleared when a new barcode
+  // arrives (collector or manual upload) - see EsimBarcode.
+  needsNewBarcode     Boolean         @default(false)
+  // A new barcode arrived that Ops should look at: nobody had requested one in the app, or the
+  // eSIM is still recorded as installed in a device. Cleared by Ops ("Mark checked").
+  barcodeReviewNeeded Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+
+  statusHistory   EsimStatusHistory[]
+  emailLogs       EmailLog[]
+  barcodes        EsimBarcode[]
+  barcodeRequests EsimBarcodeRequest[]
+  notifications   Notification[]
+
+  @@index([status])
+  @@index([provider])
+  @@index([deviceId])
+  @@index([mailboxAccountId])
+  @@index([msisdn])
+}
+
+// Every barcode an eSIM number has had, oldest first (sequence 1, 2, ...). The highest sequence is
+// the current one, mirrored on Esim's own qr/activation fields. A re-issued barcode for a number
+// (after its profile was taken out of a phone) is added here instead of becoming a new Esim record.
+model EsimBarcode {
+  id             String   @id @default(cuid())
+  esim           Esim     @relation(fields: [esimId], references: [id], onDelete: Cascade)
+  esimId         String
+  sequence       Int
+  qrCodeData     String?
+  qrImagePath    String?
+  activationCode String?
+  smDpAddress    String?
+  puk            String?
+  iccid          String?
+  providerRef    String?
+  sourceEmailRef String? // null when Ops uploaded it by hand
+  receivedAt     DateTime
+  createdAt      DateTime @default(now())
+
+  request EsimBarcodeRequest?
+
+  @@unique([esimId, sequence])
+}
+
+// Ops asking the provider for a new barcode for a number (the provider is contacted outside
+// the app - the "Waiting for barcode" export is the list to forward). Open while fulfilledAt and
+// cancelledAt are both null; at most one open request per eSIM (enforced in the route).
+model EsimBarcodeRequest {
+  id            String       @id @default(cuid())
+  esim          Esim         @relation(fields: [esimId], references: [id], onDelete: Cascade)
+  esimId        String
+  note          String?
+  requestedBy   User?        @relation("EsimBarcodeRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedById String?
+  requestedAt   DateTime     @default(now())
+  fulfilledAt   DateTime?
+  barcode       EsimBarcode? @relation(fields: [barcodeId], references: [id], onDelete: SetNull)
+  barcodeId     String?      @unique
+  cancelledAt   DateTime?
+
+  @@index([esimId])
+}
+
+model EsimStatusHistory {
+  id          String   @id @default(cuid())
+  esim        Esim     @relation(fields: [esimId], references: [id])
+  esimId      String
+  fromStatus  String?
+  toStatus    String
+  note        String?
+  changedBy   User?    @relation(fields: [changedById], references: [id])
+  changedById String?
+  changedAt   DateTime @default(now())
+}
+
+// Logs the processing of every email for monitoring/troubleshooting
+// result: SUCCESS | FAILED | DUPLICATE | IGNORED
+model EmailLog {
+  id               String          @id @default(cuid())
+  messageId        String          @unique
+  subject          String?
+  sender           String?
+  receivedAt       DateTime
+  processedAt      DateTime        @default(now())
+  result           String
+  errorMessage     String?
+  esim             Esim?           @relation(fields: [esimId], references: [id])
+  esimId           String?
+  mailboxAccount   MailboxAccount? @relation(fields: [mailboxAccountId], references: [id], onDelete: SetNull)
+  mailboxAccountId String?
+
+  @@index([mailboxAccountId])
+}
+
+// Collector menu: one row per dedicated mailbox connected to the Collector. Replaces the old
+// singleton CollectorConfig so multiple mailboxes (e.g. Provider X's primary address plus a
+// second one added later, or several Gmail accounts) can each be tracked independently -
+// "how many eSIMs came from mailbox A vs mailbox B".
+// providerType: "IMAP" | "GMAIL_OAUTH" · status: RUNNING | IDLE | ERROR
+model MailboxAccount {
+  id                     String    @id @default(cuid())
+  label                  String    @unique // e.g. "Provider X - Primary"
+  dedicatedEmail         String    @unique
+  providerType           String    @default("IMAP")
+  isActive               Boolean   @default(true)
+  pollingIntervalMinutes Int       @default(5)
+  status                 String    @default("IDLE")
+  lastSyncAt             DateTime?
+  lastSuccessfulSyncAt   DateTime?
+  lastErrorMessage       String?
+  totalEmailProcessed    Int       @default(0)
+  totalEsimCollected     Int       @default(0)
+
+  // IMAP config - only used when providerType = "IMAP". Left empty to run in mock mode.
+  imapHost     String?
+  imapPort     Int?
+  imapSecure   Boolean @default(true)
+  imapUser     String?
+  imapPassword String?
+
+  // Gmail OAuth config - only used when providerType = "GMAIL_OAUTH"
+  gmailRefreshToken String?
+  gmailAccessToken  String?
+  gmailTokenExpiry  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  esims     Esim[]
+  emailLogs EmailLog[]
+}
+
+// SIM Inventory (physical) menu: physical SIM cards, entered manually (no email collector - these
+// are procured physically, not received by mail like eSIMs), assigned to a device's physical SIM
+// slot (Device.physicalSimSlotCount). Kept as a separate model from Esim rather than a shared
+// "Sim" table because the field sets barely overlap (no QR/activation code/SM-DP+ here, but
+// label/procurement fields that don't apply to eSIM) and the status model differs (no FAILED -
+// there's no collector step to fail at - and LOST is unique to a physical card).
+//
+// status: RECEIVED | AVAILABLE | ASSIGNED | LOGIN_NOT_AVAILABLE | INVALID | LOST | DUPLICATE | DEACTIVATED
+model PhysicalSim {
+  id                 String    @id @default(cuid())
+  internalId         String    @unique // format SIM-000001, sequential & immutable
+  iccid              String?   @unique
+  // The provider's real batch files  label these confusingly: their
+  // "MSISDN fisik" column is actually the number printed on the card's physical label - which is
+  // NOT the real number - while their "New MSISDN" column is the real/genuine one (confirmed
+  // against internal tracking sheets). So msisdn = the real number ("New MSISDN"), labelMsisdn = the printed one ("MSISDN
+  // fisik") - the reverse of what the provider's own column names would suggest at a glance.
+  msisdn             String?
+  labelMsisdn        String?
+  provider           String?
+  product            String? // e.g. "Prepaid Plus", "Data Max" ("Product" column)
+  materialCode       String? // vendor/procurement material code ("Material" column)
+  location           String? // dealer/stock location code, e.g. "WH01" ("Location/Dealer" column)
+  locationDesc       String? // stock location description, e.g. "Central Warehouse" ("Desc" column)
+  corporateName      String? // the corporate customer this batch was allocated to ("Corporate Name")
+  segment            String? // telco business segment classification, when set ("Segment" column)
+  soDoReference      String? // Sales Order / Delivery Order reference ("SODO / GI" column)
+  accountManager     String? // the telco's Account Manager / Sales Manager name ("AM / SM" column)
+  providerAssignedAt DateTime? // when the provider assigned/allocated this batch ("Assign Date") -
+  // distinct from receivedAt below, which is when Ops logged it into the app
+  handlingUnit1      String?
+  handlingUnit2      String?
+  notes              String?
+  device             Device?   @relation(fields: [deviceId], references: [id])
+  deviceId           String? // reference to the device this SIM is assigned/installed to
+  status             String    @default("RECEIVED")
+  receivedAt         DateTime  @default(now())
+  lastUpdated        DateTime  @updatedAt
+  createdAt          DateTime  @default(now())
+
+  statusHistory   PhysicalSimStatusHistory[]
+
+  @@index([status])
+  @@index([provider])
+  @@index([deviceId])
+}
+
+model PhysicalSimStatusHistory {
+  id            String      @id @default(cuid())
+  physicalSim   PhysicalSim @relation(fields: [physicalSimId], references: [id], onDelete: Cascade)
+  physicalSimId String
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  changedBy     User?       @relation(fields: [changedById], references: [id])
+  changedById   String?
+  changedAt     DateTime    @default(now())
+}
+
+// Notification centre (bell in the header): per-user notifications (e.g. a new barcode
+// arrived for an eSIM), shown even if the user has since moved to another page.
+model Notification {
+  id          String            @id @default(cuid())
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  kind        String
+  title       String
+  message     String
+  esim        Esim?             @relation(fields: [esimId], references: [id], onDelete: SetNull)
+  esimId      String?
+  readAt      DateTime?
+  createdAt   DateTime          @default(now())
+
+  @@index([userId, readAt])
+}
